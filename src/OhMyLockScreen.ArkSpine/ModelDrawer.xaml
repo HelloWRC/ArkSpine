@@ -1,0 +1,123 @@
+<UserControl
+    x:Class="OhMyLockScreen.ArkSpine.ModelDrawer"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:OhMyLockScreen.ArkSpine"
+    xmlns:ui="using:OhMyLockScreen.Shared.Controls.UI">
+    <Grid Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="20" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <Grid ColumnSpacing="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button x:Name="Back" Click="OnBack" Visibility="Collapsed" Style="{StaticResource EditorTransparentIconButtonStyle}"
+                    AutomationProperties.Name="返回干员列表" ToolTipService.ToolTip="返回">
+                <ui:ViewFluentIcon Icon="ArrowLeft" FontSize="16" />
+            </Button>
+            <TextBlock x:Name="Title" Grid.Column="1" Text="选择干员" TextTrimming="CharacterEllipsis"
+                       VerticalAlignment="Center" Style="{ThemeResource SubtitleTextBlockStyle}" />
+            <Button x:Name="Refresh" Grid.Column="2" Click="OnRefresh" Style="{StaticResource EditorTransparentIconButtonStyle}"
+                    AutomationProperties.Name="刷新模型列表" ToolTipService.ToolTip="刷新列表">
+                <ui:ViewFluentIcon Icon="ArrowClockwise" FontSize="16" />
+            </Button>
+            <Button Grid.Column="3" Click="OnClose" Style="{StaticResource EditorTransparentIconButtonStyle}"
+                    AutomationProperties.Name="关闭抽屉" ToolTipService.ToolTip="关闭">
+                <ui:ViewFluentIcon Icon="Dismiss" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <StackPanel x:Name="Filters" Grid.Row="1" Spacing="10">
+            <TextBox x:Name="Search" PlaceholderText="搜索干员或时装" TextChanged="OnSearch"
+                     AutomationProperties.Name="搜索干员或时装" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="Rarity" SelectedIndex="0" MinWidth="0" HorizontalAlignment="Stretch"
+                          SelectionChanged="OnFilter" AutomationProperties.Name="干员星级">
+                    <ComboBoxItem Content="全部星级" />
+                    <ComboBoxItem Content="6 星" />
+                    <ComboBoxItem Content="5 星" />
+                    <ComboBoxItem Content="4 星" />
+                    <ComboBoxItem Content="3 星" />
+                    <ComboBoxItem Content="2 星" />
+                    <ComboBoxItem Content="1 星" />
+                </ComboBox>
+                <CheckBox x:Name="Offline" Grid.Column="1" MinWidth="0" Content="仅已下载"
+                          Checked="OnOffline" Unchecked="OnOffline" />
+            </Grid>
+        </StackPanel>
+        <TextBlock Grid.Row="2" x:Name="Summary" Style="{ThemeResource CaptionTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.LiveSetting="Polite" />
+
+        <Grid Grid.Row="3">
+            <TextBlock x:Name="Empty" Text="没有符合条件的干员" VerticalAlignment="Center" HorizontalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
+            <ListView x:Name="Rows" IsItemClickEnabled="True" SelectionMode="None" ItemClick="OnItem"
+                      AutomationProperties.Name="干员及装扮">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                        <Setter Property="Padding" Value="8,6" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:DrawerRow">
+                        <Grid ColumnSpacing="10" MinHeight="44" AutomationProperties.Name="{x:Bind AccessibleName}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Width="40" Height="40" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                    BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                                <Grid>
+                                    <TextBlock Text="{x:Bind Stars}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <ui:ViewFluentIcon Icon="Person" FontSize="18" Visibility="{x:Bind CostumeVisibility, Mode=OneWay}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Image Source="{x:Bind Preview, Mode=OneWay}" Width="36" Height="36" />
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{x:Bind Heading}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind Detail}" TextTrimming="CharacterEllipsis" Style="{ThemeResource CaptionTextBlockStyle}"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="2" Text="{x:Bind Trailing}" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{ThemeResource CaptionTextBlockStyle}" />
+                            <Grid Grid.Column="3" Width="18" VerticalAlignment="Center">
+                                <ui:ViewFluentIcon Icon="ChevronRight" Visibility="{x:Bind GroupVisibility}" FontSize="14" />
+                                <ui:ViewFluentIcon Icon="ArrowDownload" Visibility="{x:Bind DownloadVisibility}" FontSize="16" />
+                                <ui:ViewFluentIcon Icon="Checkmark" Visibility="{x:Bind CheckVisibility}" FontSize="17"
+                                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            </Grid>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Grid>
+        <StackPanel Grid.Row="4" Spacing="8">
+            <ProgressBar x:Name="Progress" Visibility="Collapsed" Maximum="100" AutomationProperties.Name="下载进度" />
+            <Grid x:Name="Feedback" Visibility="Collapsed" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="Message" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+                <Button x:Name="Command" Grid.Column="1" Click="OnCommand" Content="取消" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

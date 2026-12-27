@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ArkSpine.Core/ArkSpine.Core.csproj" />
+    <PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)Spine.vs.cso" WithCulture="false" LogicalName="Spine.vs" />
+    <EmbeddedResource Include="$(IntermediateOutputPath)Spine.ps.cso" WithCulture="false" LogicalName="Spine.ps" />
+  </ItemGroup>
+  <Target Name="CompileSpineShaders" BeforeTargets="PrepareResources" Inputs="Spine.hlsl;$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)Spine.vs.cso;$(IntermediateOutputPath)Spine.ps.cso">
+    <PropertyGroup>
+      <FxcPath Condition="'$(FxcPath)' == ''">$(Registry:HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Kits\Installed Roots@KitsRoot10)bin\10.0.26100.0\x64\fxc.exe</FxcPath>
+    </PropertyGroup>
+    <Exec Command="&quot;$(FxcPath)&quot; /nologo /O3 /T vs_4_0 /E Vertex /Fo &quot;$(IntermediateOutputPath)Spine.vs.cso&quot; Spine.hlsl" />
+    <Exec Command="&quot;$(FxcPath)&quot; /nologo /O3 /T ps_4_0 /E Pixel /Fo &quot;$(IntermediateOutputPath)Spine.ps.cso&quot; Spine.hlsl" />
+  </Target>
+</Project>

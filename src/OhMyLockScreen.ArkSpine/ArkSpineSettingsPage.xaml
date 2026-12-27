@@ -1,0 +1,40 @@
+<settings:SettingsPageBase
+    x:Class="OhMyLockScreen.ArkSpine.ArkSpineSettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:settings="using:OhMyLockScreen.Shared.Abstractions.Controls"
+    xmlns:icons="using:FluentIcons.Uwp"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    Loaded="OnLoaded">
+    <ScrollViewer HorizontalContentAlignment="Stretch">
+        <Grid>
+            <StackPanel Style="{StaticResource SettingsStackPanelStyle}">
+                <TextBlock Text="干员动画帧率" Style="{ThemeResource BodyStrongTextBlockStyle}" Margin="0,0,0,2" />
+                <toolkit:SettingsCard Header="接通电源时">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <icons:FluentIcon Icon="PlugConnected" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="PluggedIn" SelectionChanged="OnRateChanged" MinWidth="174"
+                              AutomationProperties.Name="接通电源时的干员动画帧率">
+                        <ComboBoxItem Content="30 FPS" />
+                        <ComboBoxItem Content="60 FPS" />
+                        <ComboBoxItem Content="跟随屏幕刷新率" />
+                    </ComboBox>
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard Header="使用电池时">
+                    <toolkit:SettingsCard.HeaderIcon>
+                        <icons:FluentIcon Icon="Battery5" />
+                    </toolkit:SettingsCard.HeaderIcon>
+                    <ComboBox x:Name="OnBattery" SelectionChanged="OnRateChanged" MinWidth="174"
+                              AutomationProperties.Name="使用电池时的干员动画帧率">
+                        <ComboBoxItem Content="30 FPS" />
+                        <ComboBoxItem Content="60 FPS" />
+                        <ComboBoxItem Content="跟随屏幕刷新率" />
+                    </ComboBox>
+                </toolkit:SettingsCard>
+                <muxc:InfoBar x:Name="SaveError" Severity="Error" Title="无法保存帧率设置，请重试。" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</settings:SettingsPageBase>

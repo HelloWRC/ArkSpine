@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/AppPackages/
+**/Generated Files/
+.vs/
+.idea/
+artifacts/
+*.user
+*.suo
+*.binlog
+*.pfx

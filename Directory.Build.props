@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <Platforms>x64;ARM64;x86</Platforms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DebugType>embedded</DebugType>
+    <LangVersion>14.0</LangVersion>
+    <Version>1.6.0</Version>
+    <Deterministic>true</Deterministic>
+    <RestoreSources>https://api.nuget.org/v3/index.json</RestoreSources>
+  </PropertyGroup>
+</Project>

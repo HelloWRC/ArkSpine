@@ -1,0 +1,159 @@
+<local:OperatorSettingsControlBase
+    x:Class="OhMyLockScreen.ArkSpine.OperatorSettingsControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:OhMyLockScreen.ArkSpine"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
+    xmlns:ui="using:OhMyLockScreen.Shared.Controls.UI"
+    Loaded="OnLoaded" Unloaded="OnUnloaded">
+    <local:OperatorSettingsControlBase.Resources>
+        <DataTemplate x:Key="DrawerTemplate">
+            <local:ModelDrawer />
+        </DataTemplate>
+    </local:OperatorSettingsControlBase.Resources>
+
+    <StackPanel Style="{StaticResource EditorFormStyle}" Spacing="12">
+        <Button x:Name="Choose" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                Padding="12,10" Click="OnChoose" AutomationProperties.Name="选择干员和时装">
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:ViewFluentIcon x:Name="DefaultIcon" Icon="Person" FontSize="18" VerticalAlignment="Center" />
+                <Image x:Name="Avatar" Height="36" Width="36" Visibility="Collapsed" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="OperatorName" Text="选择干员" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="Outfit" Style="{ThemeResource CaptionTextBlockStyle}" Visibility="Collapsed"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <ui:ViewFluentIcon Grid.Column="2" Icon="ChevronRight" FontSize="14" VerticalAlignment="Center" />
+            </Grid>
+        </Button>
+
+        <Grid x:Name="ScaleSection" ColumnSpacing="6">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Slider x:Name="OperatorScale" Minimum="25" Maximum="100" StepFrequency="1" SmallChange="1" LargeChange="5"
+                    Header="{x:Bind ScaleLabel(Settings.ScalePercent), Mode=OneWay}"
+                    Value="{x:Bind Settings.ScalePercent, Mode=TwoWay}" AutomationProperties.Name="干员缩放"
+                    ToolTipService.ToolTip="缩小干员可为特殊动作留出更多空间，组件尺寸保持不变。" />
+            <Button x:Name="ResetScale" Grid.Column="1" VerticalAlignment="Bottom" Click="OnResetScale"
+                    Style="{StaticResource EditorTransparentIconButtonStyle}"
+                    ToolTipService.ToolTip="恢复默认缩放" AutomationProperties.Name="恢复默认缩放">
+                <ui:ViewFluentIcon Icon="ArrowCounterclockwise" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <StackPanel x:Name="PortraitSection" Spacing="8" Visibility="Collapsed">
+            <TextBlock Text="取景" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+            <Grid ColumnSpacing="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="Contain" Content="完整显示" HorizontalAlignment="Stretch" Click="OnPreset"/>
+                <Button x:Name="Cover" Grid.Column="1" Content="等比铺满" HorizontalAlignment="Stretch" Click="OnPreset"/>
+                <Button x:Name="ResetFrame" Grid.Column="2" Style="{StaticResource EditorTransparentIconButtonStyle}"
+                        Click="OnPreset" ToolTipService.ToolTip="重置取景" AutomationProperties.Name="重置取景">
+                    <ui:ViewFluentIcon Icon="ArrowCounterclockwise" FontSize="16" />
+                </Button>
+            </Grid>
+            <ToggleButton x:Name="EditFrame" Content="调整立绘" Click="OnEditMode" HorizontalAlignment="Stretch" />
+            <CheckBox x:Name="Interaction" Content="点击互动" IsChecked="{x:Bind Settings.InteractionEnabled, Mode=TwoWay}" />
+            <ToggleButton x:Name="EditRegion" Content="编辑互动区域" Click="OnEditMode" HorizontalAlignment="Stretch"/>
+            <TextBlock x:Name="EditHint" Visibility="Collapsed" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
+        <muxc:Expander x:Name="ActionSection" Header="动作" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="True">
+            <StackPanel Spacing="8">
+                <CheckBox x:Name="Automatic" Content="自动活动" IsChecked="{x:Bind Settings.Automatic, Mode=TwoWay}" />
+                <StackPanel x:Name="AutoOptions" Spacing="4"
+                            Visibility="{x:Bind VisibleWhen(Settings.Automatic), Mode=OneWay}">
+                    <Slider Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" StepFrequency="1"
+                            Value="{x:Bind Settings.Activity, Mode=TwoWay}" AutomationProperties.Name="活跃度"
+                            Header="{x:Bind ActivityLabel(Settings.Activity), Mode=OneWay}"
+                            ToolTipService.ToolTip="活跃度越高，干员主动切换动作越频繁。" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <CheckBox x:Name="Walk" MinWidth="0" Content="游走" IsChecked="{x:Bind Settings.AllowWalk, Mode=TwoWay}" />
+                        <CheckBox x:Name="Sit" MinWidth="0" Grid.Column="1" Content="坐下" IsChecked="{x:Bind Settings.AllowSit, Mode=TwoWay}" />
+                        <CheckBox x:Name="Sleep" MinWidth="0" Grid.Row="1" Content="睡眠" IsChecked="{x:Bind Settings.AllowSleep, Mode=TwoWay}"
+                                  ToolTipService.ToolTip="仅在 22:00 至次日 06:00 随机入睡。互动结束、到达 06:00 或取消勾选后回到待机。"
+                                  AutomationProperties.HelpText="仅在 22:00 至次日 06:00 随机入睡。互动结束、到达 06:00 或取消勾选后回到待机。" />
+                        <CheckBox x:Name="Special" MinWidth="0" Grid.Row="1" Grid.Column="1" Content="特殊动作"
+                                  IsChecked="{x:Bind Settings.AllowSpecial, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+                <ComboBox x:Name="FixedAction" Header="固定动作" HorizontalAlignment="Stretch"
+                          Visibility="{x:Bind HiddenWhen(Settings.Automatic), Mode=OneWay}"
+                          SelectionChanged="OnActionChanged" />
+            </StackPanel>
+        </muxc:Expander>
+
+        <muxc:Expander x:Name="VoiceSection" Header="互动语音" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+            <StackPanel Spacing="8">
+                <CheckBox Content="点击干员时播放语音" IsChecked="{x:Bind Settings.VoiceEnabled, Mode=TwoWay}" />
+                <StackPanel Spacing="8" Visibility="{x:Bind VisibleWhen(Settings.VoiceEnabled), Mode=OneWay}">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Header="语音语言" HorizontalAlignment="Stretch"
+                                  SelectedIndex="{x:Bind LanguageIndex(Settings.Language), Mode=TwoWay, BindBack=SetLanguage}">
+                            <ComboBoxItem Content="普通话" />
+                            <ComboBoxItem Content="日语" />
+                            <ComboBoxItem Content="英语" />
+                            <ComboBoxItem Content="韩语" />
+                            <ComboBoxItem Content="个性化" />
+                        </ComboBox>
+                        <Button Grid.Column="1" x:Name="Listen" VerticalAlignment="Bottom" Click="OnListen"
+                                AutomationProperties.Name="试听语音" ToolTipService.ToolTip="试听">
+                            <ui:ViewFluentIcon Icon="Play" FontSize="16" />
+                        </Button>
+                    </Grid>
+                    <Slider Minimum="0" Maximum="100" StepFrequency="1" SmallChange="1" LargeChange="10"
+                            Value="{x:Bind Settings.Volume, Mode=TwoWay}" AutomationProperties.Name="音量"
+                            Header="{x:Bind VolumeLabel(Settings.Volume), Mode=OneWay}" />
+                    <TextBlock Text="本地补充语音" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="Import" HorizontalAlignment="Stretch" Click="OnImport"
+                                ToolTipService.ToolTip="为当前装扮和语言选择 WAV、MP3、M4A 或 OGG 文件。">
+                            <TextBlock x:Name="RecordingLabel" Text="选择音频…" TextTrimming="CharacterEllipsis" />
+                        </Button>
+                        <Button Grid.Column="1" x:Name="Remove" Visibility="Collapsed" Click="OnRemove"
+                                Style="{StaticResource EditorTransparentIconButtonStyle}"
+                                AutomationProperties.Name="移除补充语音" ToolTipService.ToolTip="移除">
+                            <ui:ViewFluentIcon Icon="Delete" FontSize="16" />
+                        </Button>
+                    </Grid>
+                    <CheckBox x:Name="Embed" Content="导入时随场景保存"
+                              ToolTipService.ToolTip="勾选后，导出的场景包会包含新导入的音频。" />
+                    <TextBlock x:Name="VoiceStatus" Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" Visibility="Collapsed" />
+                </StackPanel>
+            </StackPanel>
+        </muxc:Expander>
+
+        <TextBlock x:Name="Problem" Visibility="Collapsed" TextWrapping="Wrap"
+                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" AutomationProperties.LiveSetting="Polite" />
+    </StackPanel>
+</local:OperatorSettingsControlBase>

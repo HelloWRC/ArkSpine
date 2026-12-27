@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Shared grants internal access to the host assembly. This AppX has its own identity/data. -->
+    <AssemblyName>OhMyLockScreen</AssemblyName>
+    <RootNamespace>OhMyLockScreen</RootNamespace>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.18362.0</TargetPlatformMinVersion>
+    <WindowsSdkPackageVersion>10.0.26100.87</WindowsSdkPackageVersion>
+    <UseUwp>true</UseUwp>
+    <DefaultLanguage>zh-CN</DefaultLanguage>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <SelfContained>true</SelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <DisableRuntimeMarshalling>true</DisableRuntimeMarshalling>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+    <OmlsRepository Condition="'$(OmlsRepository)' == ''">$(MSBuildThisFileDirectory)..\..\..\OhMyLockScreen</OmlsRepository>
+    <PinnedBuild>$(MSBuildThisFileDirectory)..\..\artifacts\sdk-76ba2844a37d31415c063564e633eb002b6300f6\OhMyLockScreen.Shared\bin\Release\$(TargetFramework)</PinnedBuild>
+    <OmlsBuild Condition="'$(OmlsBuild)' == '' And Exists('$(PinnedBuild)\OhMyLockScreen.Shared.dll')">$(PinnedBuild)</OmlsBuild>
+    <OmlsBuild Condition="'$(OmlsBuild)' == ''">$(OmlsRepository)\OhMyLockScreen.Shared\bin\x64\Release\$(TargetFramework)</OmlsBuild>
+    <BridgeBuild Condition="'$(BridgeBuild)' == ''">$(OmlsRepository)\OhMyLockScreen.PluginXamlBridge\bin\x64\Release\$(TargetFramework)</BridgeBuild>
+    <PluginPackage Condition="'$(PluginPackage)' == ''">$(MSBuildThisFileDirectory)..\..\src\OhMyLockScreen.ArkSpine\bin\x64\$(Configuration)\$(TargetFramework)\win-x64\OhMyLockScreen.ArkSpine.omls-plugin</PluginPackage>
+    <HostPath>$(OmlsRepository)\OhMyLockScreen</HostPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="OhMyLockScreen.Core;OhMyLockScreen.Shared;OhMyLockScreen.VideoSurface">
+      <HintPath>$(OmlsBuild)\%(Identity).dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="OhMyLockScreen.PluginXamlBridge" HintPath="$(BridgeBuild)\OhMyLockScreen.PluginXamlBridge.dll" Private="true" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+    <PackageReference Include="Microsoft.UI.Xaml" Version="2.8.7" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.1" />
+    <PackageReference Include="CommunityToolkit.Uwp.Controls.Primitives" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.Uwp.Controls.Segmented" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.Uwp.Controls.SettingsControls" Version="8.2.251219" />
+    <PackageReference Include="CommunityToolkit.Uwp.Extensions" Version="8.2.251219" />
+    <PackageReference Include="FluentIcons.Uwp" Version="2.1.339.1" />
+    <PackageReference Include="ReactiveUI" Version="26.0.1" />
+    <PackageReference Include="DynamicData" Version="9.4.31" />
+    <!-- Avoid pulling in WPF-only WindowsBase through the desktop scheduler implementations. -->
+    <PackageReference Include="System.Reactive" Version="6.1.0" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading.Only" Version="18.7.23" GeneratePathProperty="true" ExcludeAssets="compile;runtime" />
+    <Reference Include="System.Reactive" HintPath="$(PkgSystem_Reactive)/lib/net6.0/System.Reactive.dll" Private="true" />
+    <Reference Include="Microsoft.VisualStudio.Threading" HintPath="$(PkgMicrosoft_VisualStudio_Threading_Only)/lib/net8.0/Microsoft.VisualStudio.Threading.dll" Private="true" />
+    <PackageReference Include="StreamJsonRpc" Version="2.26.154" />
+    <PackageReference Include="MathNet.Numerics" Version="5.0.0" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="FFmpeg.AutoGen.Bindings.DynamicallyLoaded" Version="8.1.0" />
+    <PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ArkSpine.Checks/TestRig.cs" Link="TestRig.cs" />
+    <Compile Include="$(HostPath)/Services/Plugins/PluginXamlResources.cs" Link="Host/PluginXamlResources.cs" />
+    <Compile Include="$(HostPath)/Services/Scene/SceneUsage.cs" Link="Host/Scene/SceneUsage.cs" />
+    <Compile Include="$(HostPath)/Services/FeatureHost/FeatureService.cs;$(HostPath)/Services/Features/Layout/LayoutFeature.cs;$(HostPath)/Models/Features/Layout/LayoutFeatureSettings.cs"
+             Link="Host/Layout/%(Filename).cs" />
+    <Compile Include="$(HostPath)/Controls/LockScreenDismissalController.cs" Link="Host/LockScreenDismissalController.cs" />
+    <Compile Include="$(HostPath)/Services/Scene/ComponentsService.cs;$(HostPath)/Services/Scene/SceneService*.cs;$(HostPath)/Services/Scene/SceneBlobStorageService.cs;$(HostPath)/Services/Scene/DefaultSceneFactory.cs"
+             Link="Host/Scene/%(Filename).cs" />
+    <Compile Include="$(HostPath)/Services/SettingsService.cs;$(HostPath)/Models/Settings.cs;$(HostPath)/Models/Display/DisplayModels.cs;$(HostPath)/Controls/Editor/EditorConverters.cs"
+             Link="Host/%(Filename).cs" />
+    <Page Include="$(OmlsRepository)/OhMyLockScreen.Shared/Controls/UI/DrawerHostResources.xaml" Link="Controls/DrawerHostResources.xaml" />
+    <Page Include="$(OmlsRepository)/OhMyLockScreen.Shared/Themes/Controls.xaml" Link="Controls/Controls.xaml" />
+    <Page Include="$(HostPath)/Controls/Editor/EditorResources.xaml" Link="Controls/Editor/EditorResources.xaml" />
+    <Content Include="$(PluginPackage)" Link="ArkSpine.omls-plugin" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(HostPath)/Assets/*.png" Link="Assets/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="NoDesktopUI" AfterTargets="AddTransitiveFrameworkReferences" BeforeTargets="ResolveFrameworkReferences;ResolveTargetingPackAssets;ResolveRuntimePackAssets">
+    <ItemGroup>
+      <TransitiveFrameworkReference Remove="Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms" />
+      <FrameworkReference Remove="Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms" />
+      <RuntimeFramework Remove="Microsoft.WindowsDesktop.App;Microsoft.WindowsDesktop.App.WPF;Microsoft.WindowsDesktop.App.WindowsForms" />
+      <TargetingPack Remove="Microsoft.WindowsDesktop.App.Ref" />
+      <RuntimePack Remove="@(RuntimePack)" Condition="$([System.String]::Copy('%(RuntimePack.Identity)').StartsWith('Microsoft.WindowsDesktop.App.Runtime.'))" />
+    </ItemGroup>
+  </Target>
+</Project>

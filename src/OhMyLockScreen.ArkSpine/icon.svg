@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <!-- Subtle 120° Fluent Gradients (Dark / Medium / Light 3-value contrast per Windows App Icon guidelines) -->
+    <linearGradient id="ark_legL" x1="8" y1="10" x2="26" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A8CE8"/>
+      <stop offset="100%" stop-color="#005AB2"/>
+    </linearGradient>
+    <linearGradient id="ark_legR" x1="20" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#64EEFF"/>
+      <stop offset="100%" stop-color="#18A8F5"/>
+    </linearGradient>
+    <linearGradient id="ark_bone" x1="16" y1="26" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7B026"/>
+      <stop offset="100%" stop-color="#D97000"/>
+    </linearGradient>
+    <linearGradient id="ark_jointRing" x1="9" y1="29" x2="18" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC847"/>
+      <stop offset="100%" stop-color="#E07C00"/>
+    </linearGradient>
+    <linearGradient id="ark_jointRingSmall" x1="31" y1="25.5" x2="37" y2="31.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFC847"/>
+      <stop offset="100%" stop-color="#E07C00"/>
+    </linearGradient>
+    <linearGradient id="ark_jointCore" x1="11.5" y1="31" x2="15.5" y2="35.5" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A3A5A"/>
+      <stop offset="100%" stop-color="#0C1F33"/>
+    </linearGradient>
+
+    <!-- Single-shape Clip Masks (strictly constrain inter-layer shadows to underlying shapes) -->
+    <clipPath id="ark_clipLegL">
+      <path d="M 18.513 5.298 A 2.000 2.000 0 0 1 20.386 4.000 L 26.148 4.000 A 2.000 2.000 0 0 1 28.028 6.682 L 14.978 42.682 A 2.000 2.000 0 0 1 13.098 44.000 L 6.886 44.000 A 2.000 2.000 0 0 1 5.013 41.298 L 18.513 5.298 Z"/>
+    </clipPath>
+    <clipPath id="ark_clipLegR">
+      <path d="M 19.972 6.682 A 2.000 2.000 0 0 1 21.852 4.000 L 27.614 4.000 A 2.000 2.000 0 0 1 29.487 5.298 L 42.987 41.298 A 2.000 2.000 0 0 1 41.114 44.000 L 34.902 44.000 A 2.000 2.000 0 0 1 33.022 42.682 L 19.972 6.682 Z"/>
+    </clipPath>
+    <clipPath id="ark_clipBone">
+      <path d="M 17.965 31.277 A 1.000 1.000 0 0 0 18.345 32.908 L 21.874 34.194 A 1.400 1.400 0 0 0 23.058 34.089 L 29.240 30.491 A 1.000 1.000 0 0 0 28.806 28.629 L 21.670 28.134 A 1.400 1.400 0 0 0 20.562 28.563 L 17.965 31.277 Z"/>
+    </clipPath>
+
+    <!-- Microsoft 48x48 Two-Shadow Filter: Same Metaphor (Right Ribbon over Left Ribbon) -->
+    <filter id="ark_shRibbon" x="14" y="0" width="34" height="48" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dx="0" dy="0"/>
+      <feGaussianBlur stdDeviation="0.5"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.12 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="ambient"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 127 0" result="hardAlpha2"/>
+      <feOffset dx="-0.9" dy="1.1"/>
+      <feGaussianBlur stdDeviation="1.0"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.008  0 0 0 0 0.075  0 0 0 0 0.176  0 0 0 0.26 0"/>
+      <feBlend mode="normal" in2="ambient" result="key"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="key" result="shape"/>
+    </filter>
+
+    <!-- Microsoft 48x48 Two-Shadow Filter: Separate Metaphor (Spine Bone masked onto A legs) -->
+    <filter id="ark_shBone" x="4" y="20" width="38" height="24" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dx="0" dy="0"/>
+      <feGaussianBlur stdDeviation="0.75"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.14 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="ambient"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 127 0" result="hardAlpha2"/>
+      <feOffset dx="0" dy="1.4"/>
+      <feGaussianBlur stdDeviation="1.35"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.008  0 0 0 0 0.055  0 0 0 0 0.135  0 0 0 0.26 0"/>
+      <feBlend mode="normal" in2="ambient" result="key"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="key" result="shape"/>
+    </filter>
+
+    <!-- Microsoft 48x48 Same-Metaphor Subtle Shadow: Pivot Joint over Tapered Bone -->
+    <filter id="ark_shJoint" x="6" y="22" width="34" height="20" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dx="0.4" dy="0.5"/>
+      <feGaussianBlur stdDeviation="0.65"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.25  0 0 0 0 0.10  0 0 0 0 0.00  0 0 0 0.28 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="key"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="key" result="shape"/>
+    </filter>
+  </defs>
+
+  <!-- Layer 1: Left Architectural Wing of "A" (Medium-Dark Fluent Azure) -->
+  <path id="ArkLegLeft" d="M 18.513 5.298 A 2.000 2.000 0 0 1 20.386 4.000 L 26.148 4.000 A 2.000 2.000 0 0 1 28.028 6.682 L 14.978 42.682 A 2.000 2.000 0 0 1 13.098 44.000 L 6.886 44.000 A 2.000 2.000 0 0 1 5.013 41.298 L 18.513 5.298 Z" fill="url(#ark_legL)"/>
+
+  <!-- Inter-layer shadow cast by Right Wing onto Left Wing -->
+  <g clip-path="url(#ark_clipLegL)">
+    <g filter="url(#ark_shRibbon)">
+      <path d="M 19.972 6.682 A 2.000 2.000 0 0 1 21.852 4.000 L 27.614 4.000 A 2.000 2.000 0 0 1 29.487 5.298 L 42.987 41.298 A 2.000 2.000 0 0 1 41.114 44.000 L 34.902 44.000 A 2.000 2.000 0 0 1 33.022 42.682 L 19.972 6.682 Z" fill="#002B54"/>
+    </g>
+  </g>
+
+  <!-- Layer 2: Right Architectural Wing of "A" (Light Fluent Cyan) -->
+  <path id="ArkLegRight" d="M 19.972 6.682 A 2.000 2.000 0 0 1 21.852 4.000 L 27.614 4.000 A 2.000 2.000 0 0 1 29.487 5.298 L 42.987 41.298 A 2.000 2.000 0 0 1 41.114 44.000 L 34.902 44.000 A 2.000 2.000 0 0 1 33.022 42.682 L 19.972 6.682 Z" fill="url(#ark_legR)"/>
+
+  <!-- Inter-layer shadow cast by Spine Bone Rig, masked strictly onto A legs -->
+  <g clip-path="url(#ark_clipLegL)">
+    <g filter="url(#ark_shBone)">
+      <path d="M 17.965 31.277 A 1.000 1.000 0 0 0 18.345 32.908 L 21.874 34.194 A 1.400 1.400 0 0 0 23.058 34.089 L 29.240 30.491 A 1.000 1.000 0 0 0 28.806 28.629 L 21.670 28.134 A 1.400 1.400 0 0 0 20.562 28.563 L 17.965 31.277 Z" fill="#001D3A"/>
+      <circle cx="13.4" cy="33.2" r="4.8" fill="#001D3A"/>
+    </g>
+  </g>
+  <g clip-path="url(#ark_clipLegR)">
+    <g filter="url(#ark_shBone)">
+      <path d="M 17.965 31.277 A 1.000 1.000 0 0 0 18.345 32.908 L 21.874 34.194 A 1.400 1.400 0 0 0 23.058 34.089 L 29.240 30.491 A 1.000 1.000 0 0 0 28.806 28.629 L 21.670 28.134 A 1.400 1.400 0 0 0 20.562 28.563 L 17.965 31.277 Z" fill="#001D3A"/>
+      <circle cx="34" cy="28.4" r="3.2" fill="#001D3A"/>
+    </g>
+  </g>
+
+  <!-- Layer 3: Articulated Spine 2D Bone Crossbar (Originium Amber + Tactical Slate Cores) -->
+  <g id="SpineBoneRig">
+    <path id="SpineBoneBody" d="M 17.965 31.277 A 1.000 1.000 0 0 0 18.345 32.908 L 21.874 34.194 A 1.400 1.400 0 0 0 23.058 34.089 L 29.240 30.491 A 1.000 1.000 0 0 0 28.806 28.629 L 21.670 28.134 A 1.400 1.400 0 0 0 20.562 28.563 L 17.965 31.277 Z" fill="url(#ark_bone)"/>
+    <!-- Subtle joint shadows masked strictly onto the tapered bone body -->
+    <g clip-path="url(#ark_clipBone)">
+      <g filter="url(#ark_shJoint)">
+        <circle cx="13.4" cy="33.2" r="4.8" fill="#7A3800"/>
+        <circle cx="34" cy="28.4" r="3.2" fill="#7A3800"/>
+      </g>
+    </g>
+    <!-- Secondary Target Joint -->
+    <circle id="SpineJointEndOuter" cx="34" cy="28.4" r="3.2" fill="url(#ark_jointRingSmall)"/>
+    <circle id="SpineJointEndCore" cx="34" cy="28.4" r="1.35" fill="#142E48"/>
+    <!-- Primary Spine Pivot Joint -->
+    <circle id="SpineJointRootOuter" cx="13.4" cy="33.2" r="4.8" fill="url(#ark_jointRing)"/>
+    <circle id="SpineJointRootCore" cx="13.4" cy="33.2" r="2.1" fill="url(#ark_jointCore)"/>
+  </g>
+</svg>

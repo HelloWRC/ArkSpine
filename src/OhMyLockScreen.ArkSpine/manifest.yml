@@ -1,0 +1,6 @@
+id: dev.hellowrc.ArkSpine
+name: ArkSpine
+description: 在锁屏上展示干员动态立绘和基建小人，切换时装、动作与互动语音。
+version: 1.6.0.0
+apiVersion: 1.0.0.0
+entranceAssembly: OhMyLockScreen.ArkSpine.dll
