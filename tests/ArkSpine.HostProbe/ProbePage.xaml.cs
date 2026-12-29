@@ -230,7 +230,10 @@ public sealed partial class ProbePage : Page
         var slider = Get<Slider>(inspector, "OperatorScale");
         var originalActor = Field(component, "_actor")!;
         var hitSample = new System.Numerics.Vector2((float)surface.ActualWidth * .5f + 52, 90);
-        bool HitAtSample() => (bool)originalActor.GetType().GetMethod("HitTest")!.Invoke(originalActor, [hitSample])!;
+        bool HitAtSample()
+        {
+            lock (originalActor) return (bool)originalActor.GetType().GetMethod("HitTest")!.Invoke(originalActor, [hitSample])!;
+        }
         Require(slider.Value == 50 && !HitAtSample(), "50% default scale and initial hit area");
         slider.Value = 90;
         await Wait(() => (double)Value(originalActor, "ScalePercent")! == 90 && HitAtSample(), "live scale and hit area");
@@ -454,17 +457,20 @@ public sealed partial class ProbePage : Page
         await Wait(() => (double)Value(a, "ScalePercent")! == 60, "isolated instance scale");
         Require((double)Value(b, "ScalePercent")! == 75, "changing one instance leaves its sibling unchanged");
         var mode = Value(a, "Mode")!.GetType();
-        a.GetType().GetMethod("SetMode")!.Invoke(a, [Enum.Parse(mode, "Walk")]);
+        lock (a) a.GetType().GetMethod("SetMode")!.Invoke(a, [Enum.Parse(mode, "Walk")]);
         Require(Value(a, "Mode")!.ToString() == "Walk" && Value(b, "Mode")!.ToString() == "Sit",
             "independent right-click overrides");
         await Wait(() => (float)Value(a, "Center")! > .505f, "walking on the full-width stage");
         var start = new System.Numerics.Vector2((float)components[0].ActualWidth / 2, 80);
-        a.GetType().GetMethod("BeginDrag")!.Invoke(a, [start]);
-        a.GetType().GetMethod("MoveDrag")!.Invoke(a, [start - new System.Numerics.Vector2(80, 40)]);
+        lock (a)
+        {
+            a.GetType().GetMethod("BeginDrag")!.Invoke(a, [start]);
+            a.GetType().GetMethod("MoveDrag")!.Invoke(a, [start - new System.Numerics.Vector2(80, 40)]);
+        }
         await Task.Delay(160);
         components[0].GetType().GetMethod("ReleaseGrip", NonPublic)!.Invoke(components[0], [true]);
         Require((bool)Value(a, "IsLanding")! && !(bool)Value(b, "IsLanding")!, "release starts an independent landing");
-        await Wait(() => !(bool)Value(a, "IsLanding")!, "spring settles on UI clock");
+        await Wait(() => !(bool)Value(a, "IsLanding")!, "spring settles on render thread");
         var settled = (float)Value(a, "Center")!;
         await Wait(() => Math.Abs((float)Value(a, "Center")! - settled) > .004f, "walking resumes after landing");
         Require(Value(a, "Current")!.ToString() == "Walk", "resume walking after spring landing");
@@ -484,10 +490,13 @@ public sealed partial class ProbePage : Page
         var controller = new LockScreenDismissalController(Live, presenter,
             onCompleteDismissalAsync: () => { dismissed = true; return Task.CompletedTask; });
         controller.Attach(Dispatcher);
+        var worker = (Thread)Field(Field(Field(components[0], "_surface")!, "_renderer")!, "_thread")!;
         controller.RequestDismissal();
         await Wait(() => dismissed, "host dismissal animation");
         Require(components.All(c => Field(c, "_surface") == null && Field(c, "_actor") == null),
             "host dismissal removes both swap chains and clocks");
+        await Wait(() => !worker.IsAlive, "render thread exit");
+        Require(!worker.IsAlive, "render thread exits after the last surface is released");
     }
 
     private static async Task VerifyRecordings(Assembly plugin, object options, Guid id, SceneBlobUriConverter converter)

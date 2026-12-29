@@ -156,6 +156,42 @@ public sealed partial class ProbePage
         }
     }
 
+    private async Task CheckRenderThread(ComponentBase component)
+    {
+        var target = Field(component, "_surface")!;
+        var renderer = Field(target, "_renderer")!;
+        var entered = new TaskCompletionSource<Thread>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Action block = () =>
+        {
+            entered.SetResult(Thread.CurrentThread);
+            resume.Task.Wait(TimeSpan.FromSeconds(3));
+        };
+        try
+        {
+            renderer.GetType().GetMethod("Post", NonPublic)!.Invoke(renderer, [block]);
+            var worker = await entered.Task.WaitAsync(TimeSpan.FromSeconds(2));
+            Require(worker != Thread.CurrentThread && worker.IsBackground && worker.Name == "ArkSpine.Render",
+                "dedicated background render thread");
+            var device = Field(Field(target, "_surface")!, "_graphics")!;
+            Require(Field(device, "_owner") == worker, "render thread owns the D3D immediate context");
+            await Task.Delay(200);
+            var jobs = (Queue<Action>)Field(renderer, "_jobs")!;
+            lock (jobs)
+                Require(jobs.Count == 1 && jobs.Peek() == (Action)Field(target, "_render")!,
+                    "UI keeps ticking while the renderer is busy, with only one pending frame");
+            Live.Visibility = Visibility.Collapsed;
+            Require(Field(component, "_surface") == null, "detach without waiting for a blocked draw");
+            Live.Visibility = Visibility.Visible;
+            Live.Visibility = Visibility.Collapsed;
+            Live.Visibility = Visibility.Visible;
+        }
+        finally { resume.TrySetResult(); }
+        await Wait(() => Field(component, "_surface") != null, "resume after queued frames were discarded");
+        Require(Field(component, "_surface") != target && Field(component, "_starting") == null,
+            "rapid visibility changes replace the old swap chain");
+    }
+
     private async Task MeasureFrames(ComponentSettings node)
     {
         var measured = ConfigureFileHelper.CopyObject(node);
@@ -177,6 +213,7 @@ public sealed partial class ProbePage
         }
         var first = await AddComponent();
         ChangeSupply(PowerSupplyStatus.Adequate);
+        await CheckRenderThread(first);
         var single = await MonitorFrameRates("display-single", 0, first);
         ChangeSupply(PowerSupplyStatus.NotPresent);
         var battery = await MonitorFrameRates("battery-30", 30, first);
@@ -191,6 +228,9 @@ public sealed partial class ProbePage
         var second = await AddComponent();
         var pair = await MonitorFrameRates("pair", 0, first, second);
         var third = await AddComponent();
+        var renderer = Field(Field(first, "_surface")!, "_renderer")!;
+        Require(new[] { second, third }.All(c => Field(Field(c, "_surface")!, "_renderer") == renderer),
+            "three surfaces share the view's render thread");
         var triple = await MonitorFrameRates("triple", 0, first, second, third);
         Require(single[0] > 0 && pair.Min() >= single[0] * .75 && pair.Min() >= pair.Max() * .8,
             "both animated surfaces retain independent presentation budgets");
@@ -215,9 +255,10 @@ public sealed partial class ProbePage
         int reflections = 0;
         for (int i = 0; i < 9; ++i)
         {
-            foreach (var actor in actors) setMode.Invoke(actor, [cycle[i % cycle.Length]]);
+            foreach (var actor in actors)
+                lock (actor) setMode.Invoke(actor, [cycle[i % cycle.Length]]);
             await Task.Delay(100);
-            if (actors.All(actor => Value(Value(actor, "Mesh")!, "Outgoing") != null)) reflections++;
+            if (actors.All(actor => { lock (actor) return Value(Value(actor, "Mesh")!, "Outgoing") != null; })) reflections++;
             await Task.Delay(280);
         }
         var rates = await monitor;

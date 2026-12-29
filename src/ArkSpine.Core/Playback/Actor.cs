@@ -3,7 +3,7 @@ using Spine;
 
 namespace ArkSpine.Core.Playback;
 
-/// <summary>One component's animation and pointer state. All methods run on the owning view's thread.</summary>
+/// <summary>One component's animation and pointer state. Callers must serialize updates and input.</summary>
 public sealed class Actor : ISpinePlayer
 {
     public const double DefaultScalePercent = 50;

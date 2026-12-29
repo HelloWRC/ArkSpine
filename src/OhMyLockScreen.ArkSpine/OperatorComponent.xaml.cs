@@ -40,6 +40,7 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
     private bool IsPortrait => this is PortraitComponent;
     private PortraitEditor? _editor;
     private Surface? _surface;
+    private Surface? _starting;
     private string? _error;
     private bool _suspended, _software;
     private bool Capturing => _host?.SkipVideoPlayback == true;
@@ -167,14 +168,17 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
             case nameof(OperatorSettings.Framing):
                 if (_actor is Portrait portrait)
                 {
-                    portrait.Frame = Settings.Frame;
+                    lock (portrait) portrait.Frame = Settings.Frame;
                     _editor?.Update();
                 }
-                else if (_actor is Actor actor) actor.ScalePercent = Settings.ScalePercent;
+                else if (_actor is Actor actor)
+                {
+                    lock (actor) actor.ScalePercent = Settings.ScalePercent;
+                }
                 else break;
                 if (Capturing)
                 {
-                    Thumbnail.Source = null;
+                    ResetFirstFrame();
                     RefreshPlayback();
                 }
                 break;
@@ -188,7 +192,10 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
                 CheckVoice();
                 break;
             default:
-                (_actor as Actor)?.Configure(Settings.Playback);
+                if (_actor is Actor player)
+                {
+                    lock (player) player.Configure(Settings.Playback);
+                }
                 break;
         }
     });
@@ -227,21 +234,13 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
                 if (token.IsCancellationRequested || _window == null || _request != request) return;
                 ISpinePlayer actor = IsPortrait ? new Portrait(data, Settings.Frame) :
                     new Actor(data, Settings.Playback) { ScalePercent = Settings.ScalePercent };
-                if (CanDraw && (Capturing || VisibleHere))
-                {
-                    try { RenderNew(actor); }
-                    catch (SharpDX.SharpDXException) when (!_software && !Capturing)
-                    {
-                        _software = true;
-                        RenderNew(actor);
-                    }
-                    completion.TrySetResult(true);
-                }
-                else StopRendering();
+                // Leave the previous visual in place until its replacement is ready.
+                StopClock();
+                ResetFirstFrame();
                 _actor = actor;
                 _request = null;
-                UpdatePlaceholder();
                 RefreshPlayback();
+                UpdatePlaceholder();
             }).ConfigureAwait(false);
             if (!ran) completion.TrySetResult(false);
         }
@@ -264,41 +263,20 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
     private void UpdatePlaceholder()
     {
         if (Placeholder == null || LoadingProgressRing == null) return;
-        bool pending = (_request != null && _error == null) || (IsEditing && _observed?.PreparingModel == true);
-        bool loading = pending && _actor == null && !Capturing && CanDraw && VisibleHere;
+        bool pending = ((_request != null || _starting != null) && _error == null) ||
+                       (IsEditing && _observed?.PreparingModel == true);
+        bool loading = pending && _surface == null && !Capturing && CanDraw && VisibleHere;
         LoadingProgressRing.IsActive = loading;
         LoadingProgressRing.Visibility = loading ? Visibility.Visible : Visibility.Collapsed;
         Status.Text = _error ?? (IsPortrait ? "请选择动态立绘" : "请选择干员");
         Placeholder.Visibility = IsEditing && _actor == null && !pending ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void RenderNew(ISpinePlayer actor)
+    private void ResetFirstFrame()
     {
-        var w = Stage.ActualWidth;
-        var h = Stage.ActualHeight;
-        double scale = XamlRoot?.RasterizationScale ?? 1;
-        if (Capturing) actor.PrepareThumbnail();
-        actor.Update(0, (float)w, (float)h);
-        if (Capturing)
-        {
-            StopRendering();
-            Thumbnail.Source = Surface.Capture(actor, w, h, scale);
-            return;
-        }
-
-        Surface? pending = null;
-        try
-        {
-            pending = new Surface(SurfaceHost, actor.Model.Textures, _software);
-            pending.Present(actor.Mesh, w, h, scale);
-            pending.Attach(SurfaceHost);
-            var old = _surface;
-            _surface = pending;
-            pending = null;
-            old?.Dispose();
-            Thumbnail.Source = null;
-        }
-        finally { pending?.Dispose(); }
+        _starting?.Dispose();
+        _starting = null;
+        Thumbnail.Source = null;
     }
 
     private void RefreshPlayback()
@@ -309,34 +287,57 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
             UpdatePlaceholder();
             return;
         }
-        if (!CanDraw || (!Capturing && !VisibleHere))
+        if (!CanDraw || _suspended || (!Capturing && !VisibleHere))
         {
             StopInput();
             StopRendering();
+            UpdatePlaceholder();
             return;
         }
+        if (_starting != null || (Capturing ? Thumbnail.Source != null : _rendering != null)) return;
         try
         {
-            if (Capturing)
-            {
-                if (Thumbnail.Source == null) RenderNew(_actor);
-            }
-            else
-            {
-                if (_surface == null) RenderNew(_actor);
-                if (_rendering == null)
-                {
-                    CheckVoice();
-                    _frameRates = IAppHost.GetRequiredService<Rendering.FrameRateService>();
-                    _pacer.Reset();
-                    _clock.Restart();
-                    _rendering = new Rendering.ViewRendering(OnRendering);
-                }
-            }
-            if (_request == null) _load.TrySetResult(true);
+            if (Capturing) StopRendering();
+            _starting = new Surface(_actor, OnRenderFailed);
+            _starting.Start(Stage.ActualWidth, Stage.ActualHeight, XamlRoot?.RasterizationScale ?? 1,
+                _software, Capturing, OnFirstFrame);
         }
         catch (Exception error) { HandleGraphicsFailure(error); }
     }
+
+    private void OnFirstFrame(Surface target, Rendering.Snapshot? snapshot) => OnView(() =>
+    {
+        if (_starting != target) return;
+        try
+        {
+            if (snapshot != null)
+            {
+                Thumbnail.Source = snapshot.ToBitmap();
+                target.Dispose();
+            }
+            else
+            {
+                target.Attach(SurfaceHost);
+                _surface?.Dispose();
+                _surface = target;
+                CheckVoice();
+                _frameRates = IAppHost.GetRequiredService<Rendering.FrameRateService>();
+                _pacer.Reset();
+                _clock.Restart();
+                _rendering = new Rendering.ViewRendering(OnRendering);
+            }
+            _starting = null;
+            if (_request == null) _load.TrySetResult(true);
+            UpdatePlaceholder();
+        }
+        catch (Exception error) { HandleGraphicsFailure(error); }
+    });
+
+    private void OnRenderFailed(Surface target, Exception error) => OnView(() =>
+    {
+        if (target == _starting || target == _surface && _rendering != null)
+            HandleGraphicsFailure(error);
+    });
 
     private void OnRendering(object? sender, object args)
     {
@@ -344,11 +345,8 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
             !_pacer.TryAdvance(_clock.Elapsed, _frameRates.Active, out float dt)) return;
         try
         {
-            var w = Stage.ActualWidth;
-            var h = Stage.ActualHeight;
             _editor?.FollowTransform();
-            _actor.Update(dt, (float)w, (float)h);
-            _surface.Present(_actor.Mesh, w, h, XamlRoot?.RasterizationScale ?? 1);
+            _surface.RequestFrame(dt, Stage.ActualWidth, Stage.ActualHeight, XamlRoot?.RasterizationScale ?? 1);
         }
         catch (Exception error) { HandleGraphicsFailure(error); }
     }
@@ -371,7 +369,7 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
         UpdatePlaceholder();
     }
 
-    private void StopRendering()
+    private void StopClock()
     {
         if (_rendering != null)
         {
@@ -379,6 +377,13 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
             _rendering = null;
             _clock.Reset();
         }
+    }
+
+    private void StopRendering()
+    {
+        StopClock();
+        _starting?.Dispose();
+        _starting = null;
         if (_surface == null) return;
         Surface.Detach(SurfaceHost);
         _surface.Dispose();
@@ -387,7 +392,7 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
 
     private void OnSizeChanged(object sender, SizeChangedEventArgs args)
     {
-        if (Capturing) Thumbnail.Source = null;
+        if (Capturing) ResetFirstFrame();
         RefreshPlayback();
     }
 
@@ -412,6 +417,7 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
         var view = _dispatcher;
         if (view == null) return;
         var deferral = args.SuspendingOperation.GetDeferral();
+        Task cleanup = Task.CompletedTask;
         try
         {
             await ViewThread.RunAsync(view, () =>
@@ -419,7 +425,9 @@ public partial class OperatorComponent : OperatorComponentBase, IComponentLoadSt
                 if (_dispatcher != view) return;
                 _suspended = true;
                 RefreshPlayback();
+                cleanup = Rendering.RenderThread.Current.DrainAsync();
             });
+            await cleanup.ConfigureAwait(false);
         }
         catch (Exception ex) { Debug.WriteLine(ex); }
         finally { deferral.Complete(); }

@@ -7,10 +7,11 @@ using Device = SharpDX.Direct3D11.Device;
 
 namespace ArkSpine.Graphics;
 
-/// <summary>One immediate context per UI thread, shared by the components in that view.</summary>
+/// <summary>One immediate context per rendering thread, shared by the components in that view.</summary>
 internal sealed class GraphicsDevice : IDisposable
 {
     [ThreadStatic] private static GraphicsDevice? _shared;
+    private readonly Thread _owner = Thread.CurrentThread;
     private int _references;
     internal readonly Device Device;
     internal readonly Factory2 Factory;
@@ -23,6 +24,12 @@ internal sealed class GraphicsDevice : IDisposable
     private readonly RasterizerState _rasterizer;
     private readonly Dictionary<BlendMode, BlendState> _states = [];
     private readonly BlendState _crossfade;
+
+    internal void VerifyAccess()
+    {
+        if (Thread.CurrentThread != _owner)
+            throw new InvalidOperationException("请在创建渲染设备的线程上操作渲染表面。");
+    }
 
     public static GraphicsDevice Acquire(bool software)
     {

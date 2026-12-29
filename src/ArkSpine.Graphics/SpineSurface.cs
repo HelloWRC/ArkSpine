@@ -85,6 +85,7 @@ public sealed class SpineSurface : IDisposable
 
     public void Draw(PoseMesh mesh, double width, double height, double pixelScale = 1, bool present = true)
     {
+        _graphics.VerifyAccess();
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (width <= 0 || height <= 0) return;
         double ratio = Math.Min(pixelScale, 4096d / Math.Max(width, height));
@@ -191,6 +192,7 @@ public sealed class SpineSurface : IDisposable
     /// <summary>For XAML thumbnail capture only. Call after Draw with present:false.</summary>
     public unsafe byte[] ReadBgra()
     {
+        _graphics.VerifyAccess();
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_target == null) throw new InvalidOperationException("请先绘制画面。");
         using var source = _chain.GetBackBuffer<Texture2D>(0);
@@ -218,6 +220,7 @@ public sealed class SpineSurface : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
+        _graphics.VerifyAccess();
         _disposed = true;
         ReleaseOutgoing();
         _target?.Dispose();

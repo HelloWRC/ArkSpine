@@ -144,6 +144,11 @@ ArkSpine 是面向 [OhMyLockScreen](https://github.com/HelloWRC/OhMyLockScreen) 
 | [src/ArkSpine.Graphics](src/ArkSpine.Graphics) | Direct3D 11 预乘透明渲染与独立合成交换链管理 |
 | [src/Spine.Runtime](src/Spine.Runtime) | 基于官方 [spine-csharp 3.8](vendor/spine-csharp/ORIGIN.md) 的 .NET Standard 2.1 运行时封装 |
 | [tests/ArkSpine.Checks](tests/ArkSpine.Checks) | 离线核心检查（骨骼、渲染、缓存、动作过渡、命中检测与音频解码） |
+| [tests/ArkSpine.HostProbe](tests/ArkSpine.HostProbe) | 隔离 UWP 宿主，检查组件生命周期、交互、渲染线程和交换链提交帧率 |
+
+### 渲染线程
+
+每个窗口的合成回调按帧率设置发送绘制请求，携带经过的时间、组件尺寸和 DPI 缩放。同一窗口的组件共用一条 [渲染线程](src/OhMyLockScreen.ArkSpine/Rendering/RenderThread.cs)，在该线程上更新骨骼、生成网格、绘制并提交到各自的 DXGI 交换链。UI 线程在首帧提交后挂接合成表面。每个组件最多保留一个待绘制请求，重复请求会合并时间并采用最新尺寸。最后一个表面释放后，渲染线程退出。
 
 ### 测试与验证
 

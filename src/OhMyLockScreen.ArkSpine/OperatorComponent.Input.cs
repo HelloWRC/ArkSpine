@@ -19,7 +19,7 @@ public partial class OperatorComponent
     private CancellationTokenSource? _checkingVoice;
     private bool _hasVoice;
     private bool _moved;
-    private bool Interactive => !IsEditing && _surface != null && _actor != null && !Capturing &&
+    private bool Interactive => !IsEditing && _rendering != null && _actor != null && !Capturing &&
         (!IsPortrait || (_request == null && _error == null && Settings.InteractionEnabled &&
             (_actor is Portrait { CanInteract: true } || _hasVoice)));
 
@@ -68,7 +68,9 @@ public partial class OperatorComponent
                 continue;
             if (candidate.Stage.TransformToVisual(null).Inverse is not { } inverse) continue;
             position = inverse.TransformPoint(hostPoint);
-            if (candidate._actor!.HitTest(PointOf(position))) return candidate;
+            var player = candidate._actor!;
+            lock (player)
+                if (player.HitTest(PointOf(position))) return candidate;
         }
         return null;
     }
@@ -97,7 +99,8 @@ public partial class OperatorComponent
     private void OnHold(object? sender, object args)
     {
         _hold.Stop();
-        if (_capture != null && Interactive) (_actor as Actor)?.BeginDrag(_down);
+        if (_capture != null && Interactive && _actor is Actor actor)
+            lock (actor) actor.BeginDrag(_down);
     }
 
     private void OnMove(object sender, PointerRoutedEventArgs args)
@@ -115,9 +118,9 @@ public partial class OperatorComponent
         if (!actor.IsHeld && Vector2.DistanceSquared(position, _down) >= threshold * threshold)
         {
             _hold.Stop();
-            actor.BeginDrag(_down);
+            lock (actor) actor.BeginDrag(_down);
         }
-        actor.MoveDrag(position);
+        lock (actor) actor.MoveDrag(position);
     }
 
     private void OnRelease(object sender, PointerRoutedEventArgs args)
@@ -125,13 +128,21 @@ public partial class OperatorComponent
         if (_capture?.PointerId != args.Pointer.PointerId) return;
         args.Handled = true;
         var point = PointOf(args.GetCurrentPoint(Stage).Position);
-        bool clicked = Interactive && !_moved && (_actor is Actor { IsHeld: false } ||
-            _actor is Portrait { Reacting: false } portrait && portrait.HitTest(point));
-        if (_actor is Actor { IsHeld: true } actor) actor.MoveDrag(point);
+        bool clicked = false;
+        if (_actor is { } player)
+        {
+            bool canClick = Interactive && !_moved;
+            lock (player)
+            {
+                clicked = canClick && (player is Actor { IsHeld: false } ||
+                    player is Portrait { Reacting: false } portrait && portrait.HitTest(point));
+                if (player is Actor { IsHeld: true } actor) actor.MoveDrag(point);
+                if (clicked) player.Interact();
+            }
+        }
         ReleaseGrip(land: true);
         if (clicked)
         {
-            _actor!.Interact();
             _voice ??= new VoicePlayer(Dispatcher);
             _ = _voice.PlayAsync(Settings, BlobUriConverter);
         }
@@ -147,8 +158,14 @@ public partial class OperatorComponent
         _hold.Stop();
         var capture = _capture;
         _capture = null;
-        if (land) (_actor as Actor)?.EndDrag();
-        else (_actor as Actor)?.CancelDrag();
+        if (_actor is Actor actor)
+        {
+            lock (actor)
+            {
+                if (land) actor.EndDrag();
+                else actor.CancelDrag();
+            }
+        }
         if (capture != null) Stage.ReleasePointerCapture(capture);
     }
 
@@ -184,7 +201,7 @@ public partial class OperatorComponent
                 Text = action == Behavior.Special ? "固定播放特殊动作" : Actions.Label(action),
                 IsChecked = actor.Mode == action
             };
-            choice.Click += (_, _) => actor.SetMode(action);
+            choice.Click += (_, _) => { lock (actor) actor.SetMode(action); };
             menu.Items.Add(choice);
         }
         if (actor.Model.Animations.Has(Behavior.Special) || actor.TemporaryMode != null)
@@ -192,13 +209,13 @@ public partial class OperatorComponent
         if (actor.Model.Animations.Has(Behavior.Special))
         {
             var once = new MenuFlyoutItem { Text = "播放一次特殊动作" };
-            once.Click += (_, _) => actor.PlaySpecialOnce();
+            once.Click += (_, _) => { lock (actor) actor.PlaySpecialOnce(); };
             menu.Items.Add(once);
         }
         if (actor.TemporaryMode != null)
         {
             var reset = new MenuFlyoutItem { Text = "恢复场景设置" };
-            reset.Click += (_, _) => actor.SetMode(null);
+            reset.Click += (_, _) => { lock (actor) actor.SetMode(null); };
             menu.Items.Add(reset);
         }
         menu.Closed += (_, _) => { if (ReferenceEquals(_menu, menu)) _menu = null; };
